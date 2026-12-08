@@ -292,7 +292,7 @@
             }
 
             answerInput.value = '';
-            answerInput.focus();
+            answerInput.focus({ preventScroll: true });
         }
 
         const CELEBRATE_EVERY = 10;
@@ -358,7 +358,7 @@
                     setTimeout(generateEquation, 200);
                 } else {
                     answerInput.value = '';
-                    answerInput.focus();
+                    answerInput.focus({ preventScroll: true });
                 }
             }, 800);
         }
@@ -417,9 +417,16 @@
 
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', fitToVisibleArea);
+            // iOS pans the visible area when the keyboard opens, even on a page that can't scroll
+            window.visualViewport.addEventListener('scroll', () => {
+                if (window.visualViewport.offsetTop > 0 || window.scrollY > 0) window.scrollTo(0, 0);
+            });
         }
         window.addEventListener('resize', fitToVisibleArea);
         fitToVisibleArea();
+
+        // Nothing here needs to scroll, so block the drag gesture that pans the page on iOS
+        document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
         // Initialize the game
         generateEquation();
