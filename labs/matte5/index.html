@@ -145,6 +145,56 @@
             margin-top: 20px;
         }
 
+        .celebration {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .wow {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            font-size: clamp(3.5rem, 24vw, 8rem);
+            font-weight: 900;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Bradley Hand', cursive;
+            white-space: nowrap;
+            text-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+            animation: wow-fly 1.35s ease-out forwards, wow-blink 0.25s steps(1) infinite;
+        }
+
+        @keyframes wow-fly {
+            0%   { transform: translate(-50%, 60vh) scale(0.2) rotate(-30deg); opacity: 0; }
+            25%  { transform: translate(-50%, -50%) scale(1.2) rotate(8deg); opacity: 1; }
+            40%  { transform: translate(-50%, -50%) scale(1) rotate(-6deg); }
+            55%  { transform: translate(-50%, -50%) scale(1.1) rotate(4deg); }
+            80%  { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(-50%, -60vh) scale(0.6) rotate(20deg); opacity: 0; }
+        }
+
+        @keyframes wow-blink {
+            0%   { color: #F72585; }
+            25%  { color: #E9C46A; }
+            50%  { color: #4361EE; }
+            75%  { color: #43AA8B; }
+        }
+
+        .spark {
+            position: absolute;
+            font-size: clamp(2.5rem, 14vw, 4.5rem);
+            line-height: 1;
+            transform: translate(-50%, -50%);
+            animation: spark-fly 0.9s ease-out both;
+        }
+
+        @keyframes spark-fly {
+            0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+            70%  { opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); opacity: 0; }
+        }
+
         @media (max-width: 600px) {
             .container {
                 padding: 30px 20px;
@@ -226,6 +276,48 @@
             answerInput.focus();
         }
 
+        const CELEBRATE_EVERY = 10;
+        const SPARKS = ['✨', '🌟', '💥', '🎉', '⭐', '🎊'];
+
+        function celebrate() {
+            const overlay = document.createElement('div');
+            overlay.className = 'celebration';
+
+            const wow = document.createElement('div');
+            wow.className = 'wow';
+            wow.textContent = 'WOW!';
+            overlay.appendChild(wow);
+
+            // Bursts in the upper half, so they stay visible above the mobile keyboard
+            const bursts = [
+                { x: 25, y: 18, delay: 0 },
+                { x: 75, y: 22, delay: 250 },
+                { x: 50, y: 40, delay: 500 },
+            ];
+            const reach = Math.min(window.innerWidth, window.innerHeight) * 0.35;
+
+            bursts.forEach(({ x, y, delay }) => {
+                const count = 18;
+                for (let i = 0; i < count; i++) {
+                    const angle = (i / count) * 2 * Math.PI + Math.random() * 0.3;
+                    const dist = reach * (0.7 + Math.random() * 0.3);
+                    const spark = document.createElement('span');
+                    spark.className = 'spark';
+                    spark.textContent = SPARKS[Math.floor(Math.random() * SPARKS.length)];
+                    spark.style.left = x + '%';
+                    spark.style.top = y + '%';
+                    spark.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                    spark.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                    spark.style.setProperty('--rot', Math.round(Math.random() * 360 - 180) + 'deg');
+                    spark.style.animationDelay = delay + 'ms';
+                    overlay.appendChild(spark);
+                }
+            });
+
+            document.body.appendChild(overlay);
+            setTimeout(() => overlay.remove(), 1400);
+        }
+
         function showFeedback(isCorrect) {
             feedbackEl.innerHTML = isCorrect
                 ? '<div class="checkmark">✓</div>'
@@ -253,6 +345,7 @@
                 correctCount++;
                 correctEl.textContent = correctCount;
                 showFeedback(true);
+                if (correctCount % CELEBRATE_EVERY === 0) celebrate();
             } else {
                 incorrectCount++;
                 incorrectEl.textContent = incorrectCount;
