@@ -11,10 +11,16 @@
             box-sizing: border-box;
         }
 
+        html {
+            overflow: hidden;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            /* Height of the visible area, kept in sync from JS so the iOS keyboard doesn't push the page up */
+            height: var(--app-height, 100vh);
+            overflow: hidden;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -29,6 +35,7 @@
             max-width: 500px;
             width: 100%;
             text-align: center;
+            margin: auto;
         }
 
         h1 {
@@ -283,6 +290,14 @@
             const overlay = document.createElement('div');
             overlay.className = 'celebration';
 
+            // Cover only what's visible, so nothing ends up behind the keyboard or above the screen
+            const vv = window.visualViewport;
+            if (vv) {
+                overlay.style.top = vv.offsetTop + 'px';
+                overlay.style.height = vv.height + 'px';
+                overlay.style.bottom = 'auto';
+            }
+
             const wow = document.createElement('div');
             wow.className = 'wow';
             wow.textContent = 'WOW!';
@@ -379,6 +394,20 @@
         }
 
         answerInput.addEventListener('input', checkAnswer);
+
+        // iOS doesn't shrink the page when the keyboard opens, it scrolls it instead.
+        // Size the page to the visible area and keep it scrolled to the top.
+        function fitToVisibleArea() {
+            const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            document.documentElement.style.setProperty('--app-height', height + 'px');
+            window.scrollTo(0, 0);
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', fitToVisibleArea);
+        }
+        window.addEventListener('resize', fitToVisibleArea);
+        fitToVisibleArea();
 
         // Initialize the game
         generateEquation();
